@@ -305,6 +305,26 @@ static void sendParamWriteBms() {
   bmsParamLastRequestTime = 0;
 }
 
+static void sendBmsCommand(uint8_t cmdId, const char* nama) {
+  uint8_t f[8] = {bms.address(), 0x30, cmdId, 0x00, 0x00, 0x00};
+
+  const uint16_t crc = Stm32Uart::crc16(f, 6);
+  f[6] = crc & 0xFF;         // CRC low
+  f[7] = (crc >> 8) & 0xFF;  // CRC high
+
+  stm32Uart.send(f, sizeof(f));
+
+  Serial.printf("%s == ", nama);
+  for (uint8_t k = 0; k < sizeof(f); k++) Serial.printf("0x%02X ", f[k]);
+  Serial.println();
+
+  RS485BMSLastRequestTime = millis();  // jeda ke request periodik berikutnya
+}
+
+void sendResetSocBms() { sendBmsCommand(0x01, "RESET SOC"); }  // id 0x01: reset SOC
+
+void sendResetBms() { sendBmsCommand(0x02, "RESET BMS"); }
+
 void setup() {
   Serial.begin(115200);
   stm32Uart.begin();
@@ -324,10 +344,25 @@ void loop() {
   // Padanan if(BT_isReceive) di main STM32
   char cmd[BUFFER_SIZE];
   if (bluetooth_getCommand(cmd, sizeof(cmd))) {
-    bluetooth_Param_Read(cmd, &bleData);
-    bleCommandToBmsParam(cmd);
-    sendParamWriteBms();
-    // printParamBms();
+    if (strncmp(cmd, "{\"cmd\":", 7) == 0) {
+      switch (cmd[7]) {
+        case '1':
+          Serial.println("[BLE] cmd 1: reset SOC");
+          sendResetSocBms();
+          break;
+        case '2':
+          Serial.println("[BLE] cmd 2: reset BMS");
+          sendResetBms();
+          break;
+        default:
+          Serial.println("[BLE] cmd tidak dikenal");
+      }
+    } else {
+      bluetooth_Param_Read(cmd, &bleData);
+      bleCommandToBmsParam(cmd);
+      sendParamWriteBms();
+      // printParamBms();
+    }
   }
 
   readDataBms();
