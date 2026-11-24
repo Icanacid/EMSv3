@@ -213,9 +213,7 @@ void BMSDriver::parsePack(const uint8_t* msg) {
 
     data.ah = (msg[19] << 8) | msg[20];     // AH (H,L), nilai mentah
     data.cycle = (msg[21] << 8) | msg[22];  // Cycle (H,L)
-    for (uint8_t i = 0; i < 4; i++) {       // temp 1-4 (H,L), nilai mentah
-      data.packTemp[i] = (int16_t)((msg[23 + i * 2] << 8) | msg[24 + i * 2]);
-    }
+    data.serialNumber = ((uint32_t)msg[23] << 24) | ((uint32_t)msg[24] << 16) | ((uint32_t)msg[25] << 8) | msg[26];
     data.cd = msg[31];  // CD
     data.ld = msg[32];  // LD
   }

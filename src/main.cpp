@@ -13,8 +13,6 @@ static bool paramLoaded = false;
 
 BMSDriver bms(BMSDriver::ADDR_0x91);
 
-static uint32_t serialnumber = 0x00BB1000UL;
-
 // Padanan saveData di STM32 (satuan sama: Ah*100, A*100, shunt*1000)
 static struct {
   uint16_t BalancingDiff;
@@ -36,25 +34,44 @@ static struct {
   uint8_t DaySleep;
 } saveData;
 
-// bleData -> saveData (konversi balik dari satuan BLE ke satuan internal)
-static void applyBleToSaveData() {
-  saveData.BalancingDiff = bleData.bal_dif;
-  saveData.BalancingMin = bleData.bal_min;
-  saveData.AhCapacity = (uint32_t)bleData.cap * 100;
-  saveData.delayTime_occ = bleData.docc;
-  saveData.delayTime_ocd = bleData.docd;
-  saveData.ChargeMax = (uint32_t)bleData.occ * 100;
-  saveData.DischargeMax = (uint32_t)bleData.ocd * 100;
-  saveData.TempBat = bleData.otb;
-  saveData.recovery_OT = bleData.otbr;
-  saveData.TempMas = bleData.otm;
-  saveData.recovery_OTM = bleData.otmr;
-  saveData.VMax = bleData.ovp;
-  saveData.recovery_ovp = bleData.ovr;
-  saveData.VMin = bleData.uvp;
-  saveData.recovery_uvp = bleData.uvr;
-  saveData.RShunt = (uint32_t)roundf(bleData.shunt * 1000.0f);
-  saveData.DaySleep = bleData.sleep;
+// Parse command BLE (JSON) lalu simpan ke bms.param. Hanya field yang ada di JSON yang diubah.
+static bool bleCommandToBmsParam(const char* cmd) {
+  auto& p = bms.param;
+  bool any = false;
+  float v = 0;
+
+  // Cari "key": di JSON, ambil angkanya ke v. Tanda kutip ikut dicocokkan, jadi "ocd" tidak salah cocok dengan "docd".
+  auto get = [&](const char* key) {
+    char pat[16];
+    snprintf(pat, sizeof(pat), "\"%s\":", key);
+    const char* s = strstr(cmd, pat);
+    if (!s) return false;
+    v = strtof(s + strlen(pat), nullptr);
+    return any = true;
+  };
+#define SET(key, field) \
+  if (get(key)) p.field = (decltype(p.field))roundf(v)
+
+  SET("ovp", vMax);
+  SET("ovr", recoveryOvp);
+  SET("uvp", vMin);
+  SET("uvr", recoveryUvp);
+  SET("occ", chargeMax);
+  SET("docc", delayOcc);
+  SET("ocd", dischargeMax);
+  SET("docd", delayOcd);
+  SET("otb", tBatMax);
+  SET("otbr", recoveryOtb);
+  SET("otm", tMasterMax);
+  SET("otmr", recoveryOtm);
+  SET("cap", ahCapacity);
+  SET("bal_min", balMin);
+  SET("bal_dif", balDiff);
+  SET("sleep", daySleep);
+  if (get("shunt")) p.rShunt = v;  // float, tidak dibulatkan
+
+#undef SET
+  return any;
 }
 
 // ========================================
@@ -62,7 +79,7 @@ static void applyBleToSaveData() {
 // ========================================
 
 void bluetooth_TransmitData() {
-  bleData.serialnumber = serialnumber;
+  bleData.serialnumber = bms.data.serialNumber;
   bleData.soc = (int)(bms.data.soc);
   bleData.voltage = bms.data.vpack;
   bleData.current = bms.data.ipack;
@@ -231,11 +248,67 @@ static void handleParamReady() {
   }
 }
 
+// Frame write parameter: [ID][0x20][0x11][val1..val19 sesuai tabel][CRC lo][CRC hi] = 29 byte
+static void sendParamWriteBms() {
+  if (!paramLoaded) {  // bms.param belum terisi dari BMS -> field lain (mis. Ah Max) masih 0
+    Serial.println("[WRITE] dibatalkan: parameter BMS belum pernah diterima");
+    return;
+  }
+
+  const auto& p = bms.param;
+  uint8_t f[29] = {};
+  size_t i = 0;
+
+  auto u8 = [&](uint8_t v) { f[i++] = v; };
+  auto u16 = [&](uint16_t v) {
+    const uint16_t x = (uint16_t)min((uint32_t)v * 100, (uint32_t)65535);  // x100, dibatasi agar tidak overflow
+    f[i++] = x >> 8;                                                       // H
+    f[i++] = x & 0xFF;                                                     // L
+  };
+  auto volt = [](uint16_t mv) { return (uint8_t)constrain((int)(mv / 10) - 110, 0, 255); };  // (mV/10) - 110
+
+  u8(bms.address());                       // 0     bat ID
+  u8(0x20);                                // 1     function: write
+  u8(0x11);                                // 2
+  u16(p.ahCapacity);                       // 3-4   x1 Ah
+  u16(p.ahCapacity);                       // 5-6   x1 Ah
+  u8(p.balDiff);                           // 7     x1 mV
+  u8(p.balMin / 20);                       // 8     /20 mV
+  u16(p.chargeMax);                        // 9-10  x1 A
+  u8(p.delayOcc);                          // 11    x1 detik
+  u16(p.dischargeMax);                     // 12-13 x1 A
+  u8(p.delayOcd);                          // 14    x1 detik
+  u16(p.shortCircuit);                     // 15-16 x1 A
+  u8((uint8_t)roundf(p.rShunt * 200.0f));  // 17 x200 mOhm
+  u8(volt(p.vMax));                        // 18
+  u8(volt(p.recoveryOvp));                 // 19
+  u8(volt(p.vMin));                        // 20
+  u8(volt(p.recoveryUvp));                 // 21
+  u8(p.tBatMax);                           // 22
+  u8(p.recoveryOtb);                       // 23
+  u8(p.tMasterMax);                        // 24
+  u8(p.recoveryOtm);                       // 25
+  u8(p.daySleep);                          // 26
+
+  const uint16_t crc = Stm32Uart::crc16(f, i);
+  f[i++] = crc & 0xFF;         // CRC low
+  f[i++] = (crc >> 8) & 0xFF;  // CRC high
+
+  stm32Uart.send(f, i);
+
+  Serial.print("WRITE PARAM == ");
+  for (size_t k = 0; k < i; k++) Serial.printf("0x%02X ", f[k]);
+  Serial.println();
+
+  // Beri jeda ke request berikutnya & baca ulang parameter untuk verifikasi
+  RS485BMSLastRequestTime = millis();
+  bmsParamLastRequestTime = 0;
+}
+
 void setup() {
   Serial.begin(115200);
   stm32Uart.begin();
   bluetooth_begin(&bleData);  // set default settings + load dari NVS ke bleData
-  applyBleToSaveData();       // isi saveData dari settings yang tersimpan
 
   Serial.println("[MAIN] System initialized");
 }
@@ -252,10 +325,9 @@ void loop() {
   char cmd[BUFFER_SIZE];
   if (bluetooth_getCommand(cmd, sizeof(cmd))) {
     bluetooth_Param_Read(cmd, &bleData);
-    Serial.println("[BLE] Received command: ");
-    Serial.println(cmd);
-    applyBleToSaveData();  // supaya tidak tertimpa saveData lama saat transmit berikutnya
-    save_BT(bleData);
+    bleCommandToBmsParam(cmd);
+    sendParamWriteBms();
+    // printParamBms();
   }
 
   readDataBms();
