@@ -1,4 +1,8 @@
+#pragma once
 #include <Arduino.h>
+
+#define BMS_PARAM_INTERVAL 5000UL  // interval request parameter (ms)
+unsigned long bmsParamLastRequestTime = 0;
 
 unsigned long RS485BMSLastRequestTime = 0;
 unsigned long bmsWaktuRequest = 0;
