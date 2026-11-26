@@ -1,0 +1,96 @@
+#include <Arduino.h>
+
+#include "ble.h"
+#include "bms.h"
+
+BLEHandler ble;
+
+// Declare Data Struct
+BMS bms;
+BLEHandler::bluetoothData_t bleData;
+
+static unsigned long lastBleSend = 0;
+
+static bool bleCommandToBmsParam(const char* cmd) {
+  auto& p = bms.param;
+  bool any = false;
+  float v = 0;
+
+  // Cari "key": di JSON, ambil angkanya ke v. Tanda kutip ikut dicocokkan, jadi "ocd" tidak salah cocok dengan "docd".
+  auto get = [&](const char* key) {
+    char pat[16];
+    snprintf(pat, sizeof(pat), "\"%s\":", key);
+    const char* s = strstr(cmd, pat);
+    if (!s) return false;
+    v = strtof(s + strlen(pat), nullptr);
+    return any = true;
+  };
+#define SET(key, field) \
+  if (get(key)) p.field = (decltype(p.field))roundf(v)
+
+  SET("ovp", vMax);
+  SET("ovr", recoveryOvp);
+  SET("uvp", vMin);
+  SET("uvr", recoveryUvp);
+  SET("occ", chargeMax);
+  SET("docc", delayOcc);
+  SET("ocd", dischargeMax);
+  SET("docd", delayOcd);
+  SET("otb", tBatMax);
+  SET("otbr", recoveryOtb);
+  SET("otm", tMasterMax);
+  SET("otmr", recoveryOtm);
+  SET("cap", ahCapacity);
+  SET("bal_min", balMin);
+  SET("bal_dif", balDiff);
+  SET("sleep", daySleep);
+  if (get("shunt")) p.rShunt = v;  // float, tidak dibulatkan
+
+#undef SET
+  return any;
+}
+
+void setup() {
+  Serial.begin(115200);
+  bms.begin();
+  ble.begin(&bleData);
+
+  Serial.println("[MAIN] System initialized");
+  delay(1000);
+}
+
+void loop() {
+  ble.loop();
+
+  if (ble.isConnected()) {
+    if (millis() - lastBleSend >= BLE_INTERVAL) {
+      lastBleSend = millis();
+      ble.TransmitData(&bleData, &bms.data, &bms.param, bms.isParamLoaded());
+    }
+  }
+
+  char cmd[BUFFER_SIZE];
+  if (ble.getData(cmd, sizeof(cmd))) {
+    if (strncmp(cmd, "{\"cmd\":", 7) == 0) {
+      switch (cmd[7]) {
+        case '1':
+          Serial.println("[BLE] cmd 1: reset SOC");
+          bms.sendResetSocBms();
+          break;
+        case '2':
+          Serial.println("[BLE] cmd 2: reset BMS");
+          bms.sendResetBms();
+          break;
+        default:
+          Serial.println("[BLE] cmd tidak dikenal");
+      }
+    } else {
+      ble.paramRead(cmd, &bleData);
+      bleCommandToBmsParam(cmd);
+      bms.sendParamWriteBms();
+    }
+  }
+
+  bms.readDataBms();
+  bms.sendRequestBms();
+}
