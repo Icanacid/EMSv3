@@ -2,8 +2,10 @@
 
 #include "ble.h"
 #include "bms.h"
+#include "wifiManager.h"
 
 BLEHandler ble;
+WifiManager wifi;
 
 // Declare Data Struct
 BMS bms;
@@ -52,6 +54,7 @@ static bool bleCommandToBmsParam(const char* cmd) {
 
 void setup() {
   Serial.begin(115200);
+  wifi.init();
   bms.begin();
   ble.begin(&bleData);
 
@@ -60,6 +63,7 @@ void setup() {
 }
 
 void loop() {
+  wifi.loop();
   ble.loop();
 
   if (ble.isConnected()) {
@@ -93,4 +97,8 @@ void loop() {
 
   bms.readDataBms();
   bms.sendRequestBms();
+
+  // if (wifi.isConnected()) {
+  //   Serial.println("Wifi connected terus");
+  // }
 }

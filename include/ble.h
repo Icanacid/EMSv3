@@ -11,8 +11,7 @@
 
 #include "bms.h"
 #include "config.h"
-
-#define BLE_DEVICE_NAME "ESP32_BMS"
+#include "credentials.h"
 
 #define BLE_SERVICE_UUID "0000FFE0-0000-1000-8000-00805F9B34FB"
 #define BLE_RX_UUID "0000FFE1-0000-1000-8000-00805F9B34FB"
