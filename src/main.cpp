@@ -2,10 +2,12 @@
 
 #include "ble.h"
 #include "bms.h"
+#include "mqttManager.h"
 #include "wifiManager.h"
 
 BLEHandler ble;
 WifiManager wifi;
+MQTTManager mqtt;
 
 // Declare Data Struct
 BMS bms;
@@ -57,6 +59,7 @@ void setup() {
   wifi.init();
   bms.begin();
   ble.begin(&bleData);
+  mqtt.begin();
 
   Serial.println("[MAIN] System initialized");
   delay(1000);
@@ -99,6 +102,8 @@ void loop() {
   bms.sendRequestBms();
 
   // if (wifi.isConnected()) {
-  //   Serial.println("Wifi connected terus");
+  //   if (mqtt.isConnected()) {
+  //     mqtt.publish("{\"status\":1}", 1, true);
+  //   }
   // }
 }
