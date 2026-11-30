@@ -2,18 +2,24 @@
 
 #include "ble.h"
 #include "bms.h"
+#include "cborManager.h"
 #include "mqttManager.h"
 #include "wifiManager.h"
 
 BLEHandler ble;
 WifiManager wifi;
 MQTTManager mqtt;
+CborManager cbor;
+BMS bms;
 
 // Declare Data Struct
-BMS bms;
 BLEHandler::bluetoothData_t bleData;
 
 static unsigned long lastBleSend = 0;
+static uint32_t lastPublish = 0;
+
+char cmd[BUFFER_SIZE];
+uint8_t cborBuf[8192];
 
 static bool bleCommandToBmsParam(const char* cmd) {
   auto& p = bms.param;
@@ -101,9 +107,11 @@ void loop() {
   bms.readDataBms();
   bms.sendRequestBms();
 
-  // if (wifi.isConnected()) {
-  //   if (mqtt.isConnected()) {
-  //     mqtt.publish("{\"status\":1}", 1, true);
-  //   }
-  // }
+  if (wifi.isConnected() && mqtt.isConnected() && millis() - lastPublish >= INTERVAL_MQTT_PUBLISH) {
+    size_t len = cbor.buildCombinedCbor(cborBuf, sizeof(cborBuf));
+    cbor.printData();
+    if (len > 0 && mqtt.publish(cborBuf, len, 1, false)) {
+      lastPublish = millis();
+    }
+  }
 }

@@ -7,12 +7,12 @@
 #include "ESP32MQTTClient.h"
 #include "credentials.h"
 
-#define INTERVAL_MQTT_PUBLISH 3000
+#define INTERVAL_MQTT_PUBLISH 10000
 
 class MQTTManager {
  public:
   bool begin();
-  bool publish(const char* payload, uint8_t qos = 0, bool retain = false);
+  bool publish(const uint8_t* payload, size_t length, uint8_t qos = 0, bool retain = false);
   bool subscribe(uint8_t qos);
   bool isConnected();
 };

@@ -3,6 +3,12 @@
 
 // #define DEBUG
 
+// #define INVERTER_MODEL_ZAMDON
+#define INVERTER_MODEL_DEYE5KW
+// #define INVERTER_MODEL_DEYE15KW
+// #define INVERTER_MODEL_LUXPOWER
+#define INVERTER_COUNT 1
+
 // #define BMS_HV
 #define BMS_LV
 

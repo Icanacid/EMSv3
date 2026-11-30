@@ -119,24 +119,15 @@ bool MQTTManager::begin() {
   return true;
 }
 
-bool MQTTManager::publish(const char* payload, uint8_t qos, bool retain) {
-  static uint32_t lastPublishMqttTime = 0;
-  uint32_t currentTime = millis();
-
-  if (!isConnected()) {
+bool MQTTManager::publish(const uint8_t* payload, size_t length, uint8_t qos, bool retain) {
+  if (payload == nullptr || length == 0 || !isConnected()) {
     return false;
   }
 
-  if (currentTime - lastPublishMqttTime < INTERVAL_MQTT_PUBLISH) {
-    return false;
-  }
+  // Konstruktor (pointer, length) menjaga byte 0x00 tetap ikut terkirim
+  std::string body(reinterpret_cast<const char*>(payload), length);
 
-  if (mqttClient.publish(SERVER_PUB_TOPIC, payload, qos, retain)) {
-    lastPublishMqttTime = currentTime;
-    return true;
-  }
-
-  return false;
+  return mqttClient.publish(SERVER_PUB_TOPIC, body, qos, retain);
 }
 
 bool MQTTManager::subscribe(uint8_t qos) {

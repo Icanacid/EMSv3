@@ -194,7 +194,9 @@ bool BMS::processParam(const uint8_t* msg, uint16_t len) {
   if (!paramLoaded) {
     paramLoaded = true;
     Serial.println("[INFO] BMS parameter received");
+#if defined(DEBUG)
     printParamBms();
+#endif
   }
   return true;
 }
@@ -306,7 +308,9 @@ void BMS::readDataBms() {
       bmsReplyTime = millis();
 
       if (BMS::checkAllReady()) {
+#if defined(DEBUG)
         printDataBms();
+#endif
         resetCycle();
       }
     }

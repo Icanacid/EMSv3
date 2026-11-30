@@ -128,4 +128,6 @@ class BMS {
   void sendCommand(uint8_t cmdId, const char* type);
 };
 
+extern BMS bms;
+
 #endif  // BMS_H
