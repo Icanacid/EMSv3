@@ -9,14 +9,7 @@
 // #define INVERTER_MODEL_LUXPOWER
 #define INVERTER_COUNT 1
 
-// #define BMS_HV
-#define BMS_LV
-
-#if defined(BMS_HV)
-#define MAX_CELL 63
-#else
 #define MAX_CELL 16
-#endif
 
 #define CELL_PER_FRAME 16
 

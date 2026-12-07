@@ -110,9 +110,7 @@ bool BMS::process(uint8_t* msg, uint16_t len) {
   if (type == 0x00 && sub == 0x00) {  // PACK
     parsePack(msg);
     _gotPack = true;
-
   } else if (type == 0x01) {  // CELL
-#if defined(BMS_LV)
     const uint8_t first = sub * CELL_PER_FRAME;
     const uint8_t n = (MAX_CELL - first < CELL_PER_FRAME) ? (MAX_CELL - first) : CELL_PER_FRAME;
     if (len < 4 + 2 * n) {
@@ -120,30 +118,13 @@ bool BMS::process(uint8_t* msg, uint16_t len) {
     }
     parseCell(msg);
     _gotCell = true;
-#elif defined(BMS_HV)
-    if (sub == 0x00 || sub == 0x01 || sub == 0x02 || sub == 0x03) {
-      if (len < 4 + 2 * CELL_PER_FRAME) {
-        return false;
-      }
-      parseCell(msg);
-    } else {
-      return false;
-    }
-#endif
-
   } else if (type == 0x02 && sub == 0x00) {  // TEMP
     parseTemp(msg);
     _gotTemp = true;
-#if defined(BMS_HV)
-  } else if (type == 0x03) {  // BALANCING: belum diparse
-    // BMS menjawab, jadi frame dianggap valid (agar pengawas timeout di main tidak salah memperingatkan)
-    return true;
-#endif
   } else if (type == 0x04 && sub == 0x00) {  // SERIAL NUMBER & FIRMWARE VERSION
     data.serialNumber = ((uint32_t)msg[4] << 24) | ((uint32_t)msg[5] << 16) | ((uint32_t)msg[6] << 8) | msg[7];
     data.firmwareVersion = ((uint32_t)msg[8] << 24) | ((uint32_t)msg[9] << 16) | ((uint32_t)msg[10] << 8) | msg[11];
   }
-
   return true;
 }
 
