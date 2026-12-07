@@ -8,12 +8,6 @@
 
 extern RS485 rs485Inverter;
 
-#ifdef DEBUG
-#define DLOG(...) Serial.printf(__VA_ARGS__)
-#else
-#define DLOG(...)
-#endif
-
 namespace {
 
 // ======================================================
@@ -292,7 +286,9 @@ void finishJob(bool ok) {
     u.failCount = 0;
     if (!u.online) {
       u.online = true;
-      DLOG("[DEYE5K] inverter %u online\n", (unsigned)g_cur);
+#ifdef DEBUG
+      Serial.printf("[DEYE5K] inverter %u online\n", (unsigned)g_cur);
+#endif
     }
     if (job.slow) {
       u.slowDone = true;
@@ -303,13 +299,17 @@ void finishJob(bool ok) {
 #endif
   } else {
     if (u.failCount < 255) u.failCount++;
-    DLOG("[DEYE5K] inverter %u gagal baca reg %u (%u)\n", (unsigned)g_cur, (unsigned)job.addr, (unsigned)u.failCount);
-
+#ifdef DEBUG
+    Serial.printf("[DEYE5K] inverter %u gagal baca reg %u (%u)\n", (unsigned)g_cur, (unsigned)job.addr,
+                  (unsigned)u.failCount);
+#endif
     if (u.online && u.failCount >= DEYE5K_OFFLINE_FAILS) {
       u.online = false;
       u.slowDone = false;
       memset(u.reg, 0, sizeof(u.reg));  // buang data lama
-      DLOG("[DEYE5K] inverter %u offline\n", (unsigned)g_cur);
+#ifdef DEBUG
+      Serial.printf("[DEYE5K] inverter %u offline\n", (unsigned)g_cur);
+#endif
     }
   }
 

@@ -293,7 +293,8 @@ size_t CborManager::buildCombinedCbor(uint8_t* buffer, size_t bufferSize) {
   cbor_encoder_close_container(&bmsMap, &arrayEncoder);
 
   cbor_encode_text_stringz(&bmsMap, "temp");
-  cbor_encoder_create_array(&bmsMap, &arrayEncoder, 4);
+  cbor_encoder_create_array(&bmsMap, &arrayEncoder, 5);
+  cbor_encode_uint(&arrayEncoder, bms.data.mosfetTemp);
   for (int i = 0; i < 4; i++) {
     cbor_encode_uint(&arrayEncoder, bms.data.temperature[i]);
   }

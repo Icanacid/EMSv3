@@ -111,7 +111,7 @@ void WifiManager::startAP() {
   WiFi.disconnect();
   WiFi.mode(WIFI_AP);
 
-  const char* apSSID = "ESP32-Setup";
+  String apSSID = "ESP32-Setup-" DEVICE_ID;
   const char* apPassword = "12345678";
 
   WiFi.softAP(apSSID, apPassword);

@@ -238,7 +238,7 @@ void finishJob(bool ok) {
     u.failCount = 0;
     if (!u.online) {
       u.online = true;
-      ZLOG("[ZAMDON] inverter %u online\n", (unsigned)g_cur);
+      Serial.printf("[ZAMDON] inverter %u online\n", (unsigned)g_cur);
     }
     if (job.slow) {
       u.slowDone = true;
@@ -246,13 +246,13 @@ void finishJob(bool ok) {
     }
   } else {
     if (u.failCount < 255) u.failCount++;
-    ZLOG("[ZAMDON] inverter %u gagal baca 0x%04X (%u)\n", (unsigned)g_cur, job.addr, (unsigned)u.failCount);
+    Serial.printf("[ZAMDON] inverter %u gagal baca 0x%04X (%u)\n", (unsigned)g_cur, job.addr, (unsigned)u.failCount);
 
     if (u.online && u.failCount >= ZAMDON_OFFLINE_FAILS) {
       u.online = false;
       u.slowDone = false;
       memset(u.reg, 0, sizeof(u.reg));  // buang data lama
-      ZLOG("[ZAMDON] inverter %u offline\n", (unsigned)g_cur);
+      Serial.printf("[ZAMDON] inverter %u offline\n", (unsigned)g_cur);
     }
   }
 

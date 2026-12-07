@@ -276,20 +276,20 @@ void finishJob(bool ok) {
     u.failCount = 0;
     if (!u.online) {
       u.online = true;
-      DLOG("[DEYE15K] inverter %u online\n", (unsigned)g_cur);
+      Serial.printf("[DEYE15K] inverter %u online\n", (unsigned)g_cur);
     }
 #ifdef DEBUG
     if (g_job == J_ALARM) logAlarms(u);
 #endif
   } else {
     if (u.failCount < 255) u.failCount++;
-    DLOG("[DEYE15K] inverter %u gagal baca reg %u (%u)\n", (unsigned)g_cur, (unsigned)JOBS[g_job].addr,
-         (unsigned)u.failCount);
+    Serial.printf("[DEYE15K] inverter %u gagal baca reg %u (%u)\n", (unsigned)g_cur, (unsigned)JOBS[g_job].addr,
+                  (unsigned)u.failCount);
 
     if (u.online && u.failCount >= DEYE15K_OFFLINE_FAILS) {
       u.online = false;
       memset(u.reg, 0, sizeof(u.reg));  // buang data lama
-      DLOG("[DEYE15K] inverter %u offline\n", (unsigned)g_cur);
+      Serial.printf("[DEYE15K] inverter %u offline\n", (unsigned)g_cur);
     }
   }
 

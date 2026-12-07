@@ -35,6 +35,7 @@ void BMS::parsePack(const uint8_t* msg) {
   data.ah = (msg[19] << 8) | msg[20];
   data.cycle = (msg[21] << 8) | msg[22];
   data.serialNumber = ((uint32_t)msg[23] << 24) | ((uint32_t)msg[24] << 16) | ((uint32_t)msg[25] << 8) | msg[26];
+  data.mosfetTemp = (msg[27] << 8) | msg[28];
 }
 
 // Function for parsing data Cell Voltage (has been called inside the process function)
@@ -393,6 +394,10 @@ void BMS::printDataBms() {
   for (uint8_t i = 0; i < tempCount; i++) {
     Serial.printf(" %u", data.temperature[i]);
   }
+  Serial.println();
+
+  Serial.print("Mosfet Temp: ");
+  Serial.printf("%d", data.mosfetTemp);
   Serial.println();
 
   Serial.printf("AH      : %u\n", data.ah);

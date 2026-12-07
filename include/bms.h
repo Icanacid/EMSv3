@@ -18,9 +18,10 @@ class BMS {
 
     uint16_t cellVoltage[63];
     uint16_t temperature[15];
-    int16_t packTemp[4];
     uint16_t ah;
     uint16_t cycle;
+    int16_t packTemp[4];
+    int16_t mosfetTemp;
 
     int8_t sign;
     uint8_t soc;
