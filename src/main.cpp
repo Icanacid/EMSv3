@@ -3,6 +3,7 @@
 #include "ble.h"
 #include "bms.h"
 #include "cborManager.h"
+#include "inverterManager.h"
 #include "mqttManager.h"
 #include "wifiManager.h"
 
@@ -66,6 +67,7 @@ void setup() {
   bms.begin();
   ble.begin(&bleData);
   mqtt.begin();
+  inverterManager.begin();
 
   Serial.println("[MAIN] System initialized");
   delay(1000);
@@ -106,6 +108,7 @@ void loop() {
 
   bms.readDataBms();
   bms.sendRequestBms();
+  inverterManager.update();
 
   if (wifi.isConnected() && mqtt.isConnected() && millis() - lastPublish >= INTERVAL_MQTT_PUBLISH) {
     size_t len = cbor.buildCombinedCbor(cborBuf, sizeof(cborBuf));

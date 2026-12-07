@@ -34,7 +34,7 @@ void InverterManager::begin() {
   Serial.printf("[INVERTER] Initialized, %u inverter\n", (unsigned)INVERTER_COUNT);
 }
 
-void InverterManager::update() {}
+void InverterManager::update() { InverterDriver::update(); }
 
 bool InverterManager::getData(uint8_t index, InverterData& out) {
   if (index >= INVERTER_COUNT) {
