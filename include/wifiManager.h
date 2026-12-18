@@ -7,12 +7,16 @@
 
 #include "credentials.h"
 
-#define WIFI_PREF_NAMESPACE "wifi"  // maks 15 karakter
+#define WIFI_PREF_NAMESPACE "wifi"
 #define WIFI_PREF_KEY_SSID "ssid"
 #define WIFI_PREF_KEY_PASS "pass"
 
-#define WIFI_MAX_RETRY 3               // sesuai diagram: "sudah 3x retry?"
+#define WIFI_MAX_RETRY 3
 #define WIFI_CONNECT_TIMEOUT_MS 10000  // batas waktu tiap percobaan connect
+
+// Di mode AP, kalau ada credentials tersimpan: coba sambung ulang ke WiFi tersebut berkala
+#define WIFI_AP_RETRY_INTERVAL_MS 60000  // jarak antar percobaan sambung ulang
+#define WIFI_AP_RETRY_SKIP_IF_CLIENT 1   // 1 = tunda percobaan selama ada perangkat tersambung ke AP
 
 class WifiManager {
  public:
@@ -33,6 +37,11 @@ class WifiManager {
   uint8_t retryCount = 0;
   uint32_t connectStartMs = 0;
 
+  // sambung ulang berkala saat mode AP
+  bool apRetrying = false;
+  uint32_t apLastRetryMs = 0;
+  uint32_t apRetryStartMs = 0;
+
   bool hasCredentials();
   bool loadWiFiCredentials();
   bool saveWiFiCredentials(const String& newSsid, const String& newPass);
@@ -40,6 +49,7 @@ class WifiManager {
   void startConnect();
   void handleConnectFail();
   void startAP();
+  void handleApReconnect();
 };
 
 #endif

@@ -1,5 +1,7 @@
 #include "inverterManager.h"
 
+#include "credentials.h"  // INVERTER_ID
+
 // ======================================================
 //  PEMILIHAN DRIVER (merk/tipe) LEWAT config.h
 //
@@ -47,8 +49,13 @@ bool InverterManager::getData(uint8_t index, InverterData& out) {
     return false;
   }
 
-  // ID dibuat oleh manager supaya seragam di semua merk: INV-01, INV-02, ...
-  snprintf(out.inverter_id, sizeof(out.inverter_id), "%s-%02u", INVERTER_ID_PREFIX, (unsigned)(index + 1));
+  // ID dibuat oleh manager supaya seragam di semua merk, diambil dari INVERTER_ID (credentials.h).
+  // Satu inverter -> persis INVERTER_ID; lebih dari satu -> ditambah nomor urut agar tidak kembar.
+#if INVERTER_COUNT > 1
+  snprintf(out.inverter_id, sizeof(out.inverter_id), "%s-%02u", INVERTER_ID, (unsigned)(index + 1));
+#else
+  snprintf(out.inverter_id, sizeof(out.inverter_id), "%s", INVERTER_ID);
+#endif
 
   return true;
 }

@@ -2,6 +2,7 @@
 
 static WebServer server(80);
 static Preferences prefs;
+static bool routesRegistered = false;  // route web server cukup didaftarkan sekali
 
 void WifiManager::init() {
   WiFi.persistent(false);        // jangan biarkan library WiFi menulis ke flash
@@ -52,6 +53,7 @@ void WifiManager::loop() {
 
     case STATE_AP:
       server.handleClient();
+      handleApReconnect();  // coba sambung ulang ke WiFi tersimpan secara berkala
       break;
 
     case STATE_IDLE:
@@ -107,6 +109,8 @@ void WifiManager::handleConnectFail() {
 
 void WifiManager::startAP() {
   state = STATE_AP;
+  apRetrying = false;
+  apLastRetryMs = millis();
 
   WiFi.disconnect();
   WiFi.mode(WIFI_AP);
@@ -124,6 +128,14 @@ void WifiManager::startAP() {
   Serial.println(apPassword);
   Serial.print("[WiFi] AP IP       : ");
   Serial.println(WiFi.softAPIP());
+
+  // startAP() bisa terpanggil lagi (mis. setelah sempat tersambung): jangan daftarkan route dua kali
+  if (routesRegistered) {
+    server.begin();
+    Serial.println("[WiFi] Web server started");
+    return;
+  }
+  routesRegistered = true;
 
   server.on("/", HTTP_GET, []() {
     String html = R"rawliteral(
@@ -280,6 +292,58 @@ void WifiManager::startAP() {
 
   server.begin();
   Serial.println("[WiFi] Web server started");
+}
+
+// Dipanggil dari loop() saat mode AP. AP tetap menyala; jika ada credentials tersimpan,
+// tiap WIFI_AP_RETRY_INTERVAL_MS dicoba sambung ke WiFi tersebut (mode AP+STA).
+// Berhasil -> AP dimatikan dan kembali ke mode STA. Gagal -> tetap AP.
+void WifiManager::handleApReconnect() {
+  if (ssid.length() == 0) {
+    return;  // belum ada credentials tersimpan, tunggu input dari halaman setup
+  }
+
+  const uint32_t now = millis();
+
+  if (apRetrying) {
+    if (WiFi.status() == WL_CONNECTED) {
+      Serial.println("[WiFi] Reconnected, leaving AP mode");
+      Serial.print("[WiFi] IP : ");
+      Serial.println(WiFi.localIP());
+
+      server.stop();
+      WiFi.softAPdisconnect(true);
+      WiFi.mode(WIFI_STA);
+
+      retryCount = 0;
+      apRetrying = false;
+      state = STATE_CONNECTED;
+    } else if (now - apRetryStartMs >= WIFI_CONNECT_TIMEOUT_MS) {
+      Serial.println("[WiFi] Reconnect from AP mode failed, staying in AP");
+      WiFi.disconnect();
+      apRetrying = false;
+      apLastRetryMs = now;
+    }
+    return;
+  }
+
+  if (now - apLastRetryMs < WIFI_AP_RETRY_INTERVAL_MS) {
+    return;
+  }
+
+#if WIFI_AP_RETRY_SKIP_IF_CLIENT
+  // Ada yang sedang membuka halaman setup: jangan ganggu (konek STA bisa memindah channel AP)
+  if (WiFi.softAPgetStationNum() > 0) {
+    return;
+  }
+#endif
+
+  Serial.printf("[WiFi] Trying saved network '%s' from AP mode\n", ssid.c_str());
+
+  WiFi.mode(WIFI_AP_STA);
+  WiFi.begin(ssid.c_str(), password.c_str());
+
+  apRetryStartMs = now;
+  apRetrying = true;
 }
 
 bool WifiManager::hasCredentials() {

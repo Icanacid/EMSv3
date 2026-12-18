@@ -15,7 +15,7 @@
 #endif
 
 #define INVERTER_ID_PREFIX "INV"
-#define INVERTER_ID_LEN 16
+#define INVERTER_ID_LEN 48  // cukup untuk INVERTER_ID ("elbi-inv-" DEVICE_ID) + "-NN"
 #define INVERTER_MAX_ERRORS 16
 #define INVERTER_ERROR_LEN 24
 #define INVERTER_TS_LEN 26
