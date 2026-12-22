@@ -115,8 +115,8 @@ cp include/credentialsExample.h include/credentials.h
 Isi `include/credentials.h`, contohnya:
 
 ```cpp
-#define DEVICE_ID        "001"
-#define BLE_DEVICE_NAME  "ELBI-BESS-001"
+#define DEVICE_ID "aio7.2kwh-001"  // perlu diubah sesuai device, misal: "aio7.2kwh-001", "bess16kwh-001
+#define BLE_DEVICE_NAME "elbi-ble-" DEVICE_ID
 
 #define SERVER_URL       "broker.example.com"  // tanpa "mqtt://"
 #define SERVER_PORT      1883                  // angka, TANPA tanda kutip
@@ -124,10 +124,10 @@ Isi `include/credentials.h`, contohnya:
 #define SERVER_AUTH_USER "user"
 #define SERVER_AUTH_PASS "password"
 
-#define SERVER_PUB_TOPIC "ems/001/data"
-#define SERVER_SUB_TOPIC "ems/001/cmd"
+#define SERVER_PUB_TOPIC "bess/sensor-dev"
+#define SERVER_SUB_TOPIC "bess/setting/" DEVICE_ID
 
-#define SERVER_CLIENT_ID "ems-001"             // harus unik per perangkat
+#define SERVER_CLIENT_ID "elbi-bess-" DEVICE_ID             // harus unik per perangkat
 #define INVERTER_ID      "elbi-inv-" DEVICE_ID
 #define BATTERY_ID       "elbi-bat-" DEVICE_ID
 ```
