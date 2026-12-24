@@ -68,6 +68,8 @@ Kedua jalur memakai 9600 baud. Pastikan GND tersambung dan level tegangan sinyal
 
 ## Struktur Proyek
 
+<img width="937" height="807" alt="image" src="https://github.com/user-attachments/assets/8e2430f0-b25c-4103-96f8-5899caca61c3" />
+
 ```
 EMSv3/
 ├── include/
