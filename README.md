@@ -332,6 +332,8 @@ Field yang tidak didukung driver dikirim sebagai `0` atau string kosong, jadi `0
 
 ### Menambah merk atau tipe inverter baru
 
+<img width="734" height="627" alt="image" src="https://github.com/user-attachments/assets/7af12f0f-807d-4520-8b8a-8c67cd21b819" />
+
 Cukup buat sepasang file driver baru, lalu daftarkan agar bisa dipilih di `config.h`. Contoh di bawah memakai nama `Abc`.
 
 **1. Buat dua file** sesuai nama inverter:
