@@ -22,9 +22,6 @@
 #elif defined(INVERTER_MODEL_ZAMDON)
 #include "inverterZamdon.h"
 
-#elif defined(INVERTER_MODEL_LUXPOWER)
-#include "inverterLuxpower.h"
-
 #else
 #error "Pilih model inverter di config.h, mis. #define INVERTER_MODEL_DEYE_5K"
 #endif
